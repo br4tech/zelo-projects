@@ -1,0 +1,100 @@
+version: '3'
+
+services:
+  db:
+    image: ankane/pgvector:latest
+    ports:
+      - "5438:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=zello_common
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./zelo-agent/init-db.sql:/docker-entrypoint-initdb.d/agent-init.sql
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - redis_data:/data
+
+  backend:
+    build:
+      context: ./zelo-app
+      dockerfile: Dockerfile
+    image: zello/app:development
+    command: bundle exec rails s -p 3000 -b '0.0.0.0'
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./zelo-app:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      - POSTGRES_HOST=db
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - REDIS_URL=redis://redis:6379/1
+      - DATABASE_URL=postgres://postgres:postgres@db:5432/zello_common
+    env_file: ./zelo-app/.env
+
+  sidekiq:
+    build:
+      context: ./zelo-app
+    command: bundle exec sidekiq
+    volumes:
+      - ./zelo-app:/app
+    depends_on:
+      - db
+      - redis
+    environment:
+      - POSTGRES_HOST=db
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - REDIS_URL=redis://redis:6379/1
+      - DATABASE_URL=postgres://postgres:postgres@db:5432/zello_common
+
+  agent:
+    build:
+      context: ./zelo-agent
+    ports:
+      - "8080:8080"
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres@db:5432/zello_common?sslmode=disable
+      - REDIS_URL=redis://redis:6379/0
+      - ZELLO_BASE_URL=http://backend:3000
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file: ./zelo-agent/.env
+
+  frontend:
+    build:
+      context: ./zelo-frontend
+    ports:
+      - "3001:3001"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:3000
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  redis_data:
