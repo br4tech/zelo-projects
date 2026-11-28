@@ -40,7 +40,7 @@ Extrair do prompt do usuário:
 |------|-----------------|---------------|
 | 1 — Planejamento | `deliver-plan` | `deliver Fase 1 — plan` |
 | 2 — Desenvolvimento | `deliver-dev` | `deliver Fase 2 — dev` |
-| 3 — PR + Jira | `deliver-ship` | `deliver Fase 3 — ship` |
+| 3 — PR + Trello | `deliver-ship` | `deliver Fase 3 — ship` |
 
 Para cada fase, chamar `Task` com `run_in_background: false` e `prompt` = bloco de contexto da fase (seção 7) **+ texto fixo abaixo**:
 
