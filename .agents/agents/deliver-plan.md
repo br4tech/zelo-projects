@@ -66,7 +66,7 @@ MOTIVO: <descrição exata>
 
 ## 4. Passos
 
-### 4.1 — Ler a issue no Jira
+### 4.1 — Ler a issue no Trello
 
 Via MCP Trello, ler `ISSUE_KEY` dentro de `PROJECT_KEY`.
 
